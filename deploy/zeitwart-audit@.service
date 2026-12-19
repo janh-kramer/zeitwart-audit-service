@@ -1,0 +1,20 @@
+[Unit]
+Description=Zeitwart Dependency-Monitor (%i)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=zeitwart-audit
+Group=zeitwart-audit
+WorkingDirectory=/opt/zeitwart-audit
+ExecStart=/opt/zeitwart-audit/.venv/bin/python -m audit_service --config /etc/zeitwart-audit/config.toml run --kind=%i
+TimeoutStartSec=30min
+Nice=10
+# Härtung
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/zeitwart-audit /var/www/zeitwart-audit
+ReadOnlyPaths=/etc/zeitwart-audit

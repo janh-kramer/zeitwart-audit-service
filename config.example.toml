@@ -1,0 +1,32 @@
+# /etc/zeitwart-audit/config.toml
+
+[repository]
+name = "janh-kramer/zeitwart"            # wird im Report geprüft (DEPENDENCY_MONITOR_REPOSITORY)
+url = "git@github.com:janh-kramer/zeitwart.git"
+ssh_key = "/etc/zeitwart-audit/deploy_key"   # read-only Deploy-Key
+refs = ["master", "stage", "dev"]
+timeout_seconds = 300
+
+[paths]
+state_dir = "/var/lib/zeitwart-audit"
+output = "/var/www/zeitwart-audit/dependency-report.json"
+output_mode = "644"
+
+[signing]
+key_file = "/etc/zeitwart-audit/signing.key"
+kid = "audit-2026-12"
+
+[audit]
+ttl_seconds = 3600        # Audit-Ergebnisse höchstens 1 h aus dem Cache
+timeout_seconds = 300
+disabled_checks = []      # z. B. ["yarn"] -> Status "unsupported" statt Prüfung
+
+[tools]
+composer = "/usr/local/bin/composer"
+npm = "/usr/bin/npm"
+yarn = "/usr/bin/yarn"
+
+[targets]
+# Phase 3: vom Lizenzserver gemeldete deployte Commits ({"commits": ["<sha>", ...]})
+# extra_commits_file = "/var/lib/zeitwart-audit/targets.json"
+max_extra_commits = 50

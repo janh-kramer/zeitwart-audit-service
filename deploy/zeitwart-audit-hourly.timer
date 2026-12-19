@@ -1,0 +1,11 @@
+[Unit]
+Description=Zeitwart Dependency-Monitor: Sicherheits-Audit stündlich
+
+[Timer]
+OnCalendar=*-*-* *:05:00
+RandomizedDelaySec=120
+Persistent=true
+Unit=zeitwart-audit@audit.service
+
+[Install]
+WantedBy=timers.target

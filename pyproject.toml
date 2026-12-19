@@ -1,0 +1,20 @@
+[project]
+name = "zeitwart-audit-service"
+version = "0.1.0"
+description = "Dependency-Monitor für Zeitwart: composer/npm/yarn audit je Branch, signierter JSON-Report"
+requires-python = ">=3.11"
+dependencies = ["PyNaCl>=1.5"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.scripts]
+zeitwart-audit = "audit_service.__main__:main"
+
+[tool.setuptools]
+packages = ["audit_service"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["integration: braucht echte Tools (composer/npm/yarn) bzw. Docker"]
+addopts = "-m 'not integration'"

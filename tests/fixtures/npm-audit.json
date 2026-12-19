@@ -1,0 +1,43 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "axios": {
+      "name": "axios", "severity": "high", "isDirect": true,
+      "via": ["follow-redirects", {
+        "source": 1097679, "name": "axios", "dependency": "axios",
+        "title": "Axios Cross-Site Request Forgery Vulnerability",
+        "url": "https://github.com/advisories/GHSA-wf5p-g6vw-rhxx",
+        "severity": "moderate", "cwe": ["CWE-352"], "cvss": {"score": 6.5}, "range": ">=0.8.1 <1.6.1"
+      }],
+      "effects": [], "range": "0.8.1 - 1.6.0", "nodes": ["node_modules/axios"], "fixAvailable": true
+    },
+    "follow-redirects": {
+      "name": "follow-redirects", "severity": "moderate", "isDirect": false,
+      "via": [{
+        "source": 1096856, "name": "follow-redirects", "dependency": "follow-redirects",
+        "title": "follow-redirects' Proxy-Authorization header kept across hosts",
+        "url": "https://github.com/advisories/GHSA-cxjh-pqwp-8mfp",
+        "severity": "moderate", "cwe": ["CWE-200"], "cvss": {"score": 6.5}, "range": "<=1.15.5"
+      }],
+      "effects": ["axios"], "range": "<=1.15.5", "nodes": ["node_modules/follow-redirects"], "fixAvailable": true
+    },
+    "vite": {
+      "name": "vite", "severity": "moderate", "isDirect": true, "via": ["esbuild"],
+      "effects": [], "range": "0.11.0 - 6.1.6", "nodes": ["node_modules/vite"], "fixAvailable": {"name": "vite", "version": "6.3.5", "isSemVerMajor": true}
+    },
+    "esbuild": {
+      "name": "esbuild", "severity": "moderate", "isDirect": false,
+      "via": [{
+        "source": 1102341, "name": "esbuild", "dependency": "esbuild",
+        "title": "esbuild enables any website to send any requests to the development server",
+        "url": "https://github.com/advisories/GHSA-67mh-4wv8-2f99",
+        "severity": "moderate", "cwe": ["CWE-346"], "cvss": {"score": 5.3}, "range": "<=0.24.2"
+      }],
+      "effects": ["vite"], "range": "<=0.24.2", "nodes": ["node_modules/esbuild"], "fixAvailable": true
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {"info": 0, "low": 0, "moderate": 3, "high": 1, "critical": 0, "total": 4},
+    "dependencies": {"prod": 3, "dev": 2, "optional": 0, "peer": 0, "peerOptional": 0, "total": 4}
+  }
+}

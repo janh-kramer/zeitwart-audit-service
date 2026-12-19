@@ -1,0 +1,2 @@
+{"type":"info","data":"Audit request failed"}
+{"type":"error","data":"Error: https://registry.yarnpkg.com/-/npm/v1/security/audits: Request failed \"410 Gone\""}

@@ -1,0 +1,34 @@
+{
+    "advisories": {
+        "guzzlehttp/psr7": [
+            {
+                "advisoryId": "PKSA-4cfh-7tqb-vdhv",
+                "packageName": "guzzlehttp/psr7",
+                "affectedVersions": ">=2,<2.4.5",
+                "title": "Improper header validation",
+                "cve": "CVE-2023-29197",
+                "link": "https://github.com/guzzle/psr7/security/advisories/GHSA-wxmh-65f7-jcvw",
+                "reportedAt": "2023-04-17T16:00:00+00:00",
+                "sources": [
+                    {"name": "GitHub", "remoteId": "GHSA-wxmh-65f7-jcvw"},
+                    {"name": "FriendsOfPHP/security-advisories", "remoteId": "guzzlehttp/psr7/CVE-2023-29197.yaml"}
+                ],
+                "severity": "high"
+            }
+        ],
+        "phpunit/phpunit": [
+            {
+                "advisoryId": "PKSA-z3gr-8qht-p93v",
+                "packageName": "phpunit/phpunit",
+                "affectedVersions": ">=11.0.0,<11.5.36",
+                "title": "Unsafe deserialization in PHPT code coverage handling",
+                "cve": null,
+                "link": "https://github.com/advisories/GHSA-vvj3-c3rp-c85p",
+                "reportedAt": "2025-01-01T00:00:00+00:00",
+                "sources": [{"name": "GitHub", "remoteId": "GHSA-vvj3-c3rp-c85p"}],
+                "severity": null
+            }
+        ]
+    },
+    "abandoned": []
+}
