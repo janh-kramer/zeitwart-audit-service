@@ -215,3 +215,28 @@ def test_keygen_refuses_overwrite(make_config):
     with pytest.raises(FileExistsError):
         keygen(cfg.signing_key_file)
     assert oct(cfg.signing_key_file.stat().st_mode & 0o777) == "0o600"
+
+
+def test_publish_rejects_duplicate_check_per_ref_kind_and_lockfile(make_config):
+    cfg = make_config()
+    snap = worker.run(cfg, clock=Clock())
+    master = next(r for r in snap["refs"] if r["ref"] == "master")
+    master["checks"].append(dict(master["checks"][0]))
+    from audit_service.fsutil import atomic_write_json
+
+    atomic_write_json(cfg.snapshots_dir / "audit.json", snap)
+    with pytest.raises(ValueError, match="Doppelter Check"):
+        publish_mod.publish(cfg, clock=Clock())
+    assert not cfg.output.exists()
+
+
+def test_report_respects_guaranteed_limits(make_config):
+    cfg = make_config()
+    worker.run(cfg, clock=Clock())
+    payload = publish_mod.publish(cfg, clock=Clock())
+    for ref in payload["refs"]:
+        assert len(ref["ref"]) <= 200
+        for c in ref["checks"]:
+            assert c["lockfile"] in {"composer.lock", "package-lock.json", "yarn.lock"}
+            assert c["check_kind"] == "audit"
+            assert c["tool_version"] is None or len(c["tool_version"]) <= 64

@@ -38,6 +38,10 @@ def build_payload(cfg: Config, sequence: int, now: datetime) -> dict:
         for ref in snap.get("refs") or []:
             entry = refs.setdefault(ref["ref"], {"ref": ref["ref"], "commit": ref["commit"], "error": ref.get("error"), "checks": []})
             for check in ref.get("checks") or []:
+                ident = (check["check_kind"], check["lockfile"])
+                if any((c["check_kind"], c["lockfile"]) == ident for c in entry["checks"]):
+                    # Protokoll: höchstens ein Check je ref + check_kind + lockfile.
+                    raise ValueError(f"Doppelter Check {ident} für {ref['ref']}")
                 entry["checks"].append(check | {"commit": ref["commit"]})
     return {
         "schema_version": SCHEMA_VERSION,

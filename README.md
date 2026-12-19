@@ -1,5 +1,7 @@
 # zeitwart-audit-service
 
+> **Stillgelegt (2026-12-19).** Das Dependency-Monitoring für Zeitwart läuft jetzt direkt im Lizenzserver (`zeitwart-license`). Der Lizenzserver holt die Lockfiles über die GitHub-API und fragt die Advisories selbst bei Packagist und der npm-Registry ab. Dieser Dienst wird nicht mehr betrieben und nicht weiterentwickelt. Protokoll und Lebenszyklus der Findings unten wurden dort weitgehend übernommen. Der Code bleibt als Referenz erhalten.
+
 Ein eigenständiger Dependency-Monitor für Zeitwart. Er holt das Repo über einen Read-only-Deploy-Key und prüft für jeden konfigurierten Branch die Abhängigkeiten mit `composer audit`, `npm audit` und `yarn audit` (v1). Aus den Ergebnissen erzeugt er einen **Ed25519-signierten JSON-Report**, den der Lizenzserver per HTTPS abholt. Updates werden nie installiert.
 
 Leitprinzip: **Eine fehlgeschlagene oder fehlende Prüfung erscheint nie als „sauber“.** Jede Prüfung trägt ihren eigenen Status und ihren eigenen Zeitstempel.
@@ -86,6 +88,35 @@ Payload (`schema_version` 1):
 - Stabiler Finding-Schlüssel: `ref + ecosystem + lockfile + package + installed_version + advisory_id`. Eine CVE ist optional.
 - **Als behoben gilt ein Finding nur**, wenn ein späterer Check mit `status=ok` für dieselbe Kombination aus Ref, Ökosystem und Lockfile den Schlüssel nicht mehr enthält. Bei `error`, `missing`, `unsupported` oder fehlendem Check bleibt der Zustand unbekannt.
 - Die Frische einer Prüfung ergibt sich aus `checked_at` pro Check, nicht aus `generated_at`.
+- **Eindeutigkeit:** Je Report hat jede `ref` genau einen Eintrag. Je `ref` gibt es höchstens einen Check pro `check_kind` + `lockfile`; der Publisher verweigert sonst die Veröffentlichung. In Phase 1 gibt es nur `check_kind = "audit"`.
+- **Abgleich der Sicherheits-Findings nur über Checks mit `check_kind = "audit"`.** Spätere Prüfarten (Phase 2: `outdated`) liefern ihre Ergebnisse in einem eigenen Feld (`updates`) und haben ein leeres `findings`. Sie dürfen den Lebenszyklus der Findings nicht berühren. `check_kind` muss deshalb nicht in den Finding-Schlüssel, wohl aber als Filter in den Abgleich.
+
+### Garantierte Obergrenzen
+
+| Feld | Garantie |
+|---|---|
+| `ref` | ≤ 200 Zeichen, ASCII `[A-Za-z0-9._/-]`, ohne `..`; oder `commit:<40 hex>` (47 Zeichen) |
+| `commit` | `null` oder 40 Zeichen hex (klein) |
+| `check` | `composer` \| `npm` \| `yarn` |
+| `ecosystem` | `composer` \| `npm` |
+| `lockfile` | `composer.lock` \| `package-lock.json` \| `yarn.lock` (Dateiname im Repo-Root, ≤ 17 Zeichen) |
+| `manifest` | `composer.json` \| `package.json` |
+| `check_kind` | `audit` (Phase 2 zusätzlich `outdated`) |
+| `status` | `ok` \| `error` \| `missing` \| `unsupported` |
+| `*_sha256` | `null` oder 64 Zeichen hex |
+| `tool_version` | `null` oder ≤ 64 Zeichen |
+| `error` | `null` oder ≤ 2000 Zeichen |
+| `package` | ≤ 214 Zeichen (npm-Maximum) |
+| `installed_version` | `null` oder ≤ 128 Zeichen |
+| `advisory_id` | ≤ 100 Zeichen; `aliases[]` je ≤ 100 |
+| `cve` | `null` oder ≤ 32 Zeichen |
+| `severity` | `info` \| `low` \| `medium` \| `high` \| `critical` \| `unknown` |
+| `dependency_group` | `prod` \| `dev` \| `unknown` |
+| `title` | ≤ 500 Zeichen (gekürzt mit „…“) |
+| `url` | `null` oder ≤ 500 Zeichen (längere werden weggelassen) |
+| `affected_range`, `fixed_in` | `null` oder ≤ 190 Zeichen (gekürzt) |
+
+Schlüsselfelder (`package`, `installed_version`, `advisory_id`) kürzt der Monitor nie. Ist eines zu lang, bekommt der Check `status = "error"`, damit nichts fälschlich als sauber gilt.
 
 ## Tests
 

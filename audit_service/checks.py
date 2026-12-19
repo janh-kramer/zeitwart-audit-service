@@ -91,6 +91,36 @@ def _finding(**kw: object) -> dict:
     return base
 
 
+# Garantierte Obergrenzen (Report-Protokoll, README). Schlüsselfelder werden nie
+# gekürzt: Ist eines zu lang, gilt die Prüfung als fehlgeschlagen statt als sauber.
+KEY_LIMITS = {"package": 214, "installed_version": 128, "advisory_id": 100}
+TEXT_LIMITS = {"title": 500, "affected_range": 190, "fixed_in": 190}
+URL_LIMIT = 500
+CVE_LIMIT = 32
+TOOL_VERSION_LIMIT = 64
+ERROR_LIMIT = 2000
+
+
+def clip(text: str | None, limit: int) -> str | None:
+    return text if text is None or len(text) <= limit else text[: limit - 1] + "…"
+
+
+def enforce_limits(findings: list[dict]) -> list[dict]:
+    for f in findings:
+        for field, limit in KEY_LIMITS.items():
+            value = f.get(field)
+            if value is not None and len(str(value)) > limit:
+                raise ParseError(f"{field} länger als {limit} Zeichen: {str(value)[:60]}…")
+        for field, limit in TEXT_LIMITS.items():
+            f[field] = clip(f.get(field), limit)
+        if f.get("url") and len(f["url"]) > URL_LIMIT:
+            f["url"] = None
+        if f.get("cve") and len(f["cve"]) > CVE_LIMIT:
+            f["cve"] = None
+        f["aliases"] = [a for a in f.get("aliases") or [] if len(a) <= KEY_LIMITS["advisory_id"]]
+    return findings
+
+
 def _sorted(findings: list[dict]) -> list[dict]:
     uniq = {(f["package"], f["installed_version"] or "", f["advisory_id"]): f for f in findings}
     return [uniq[k] for k in sorted(uniq)]
@@ -304,7 +334,8 @@ def tool_version(binary: str, home: Path) -> str | None:
     if proc.returncode != 0:
         return None
     m = re.search(r"\d+\.\d+\.\d+[0-9A-Za-z.+-]*", proc.stdout)
-    return m.group(0) if m else (proc.stdout.strip()[:40] or None)
+    version = m.group(0) if m else proc.stdout.strip()
+    return version[:TOOL_VERSION_LIMIT] or None
 
 
 def execute(spec: CheckSpec, binary: str, manifest: bytes, lockfile: bytes, timeout: int, home: Path) -> ExecResult:
@@ -322,8 +353,8 @@ def execute(spec: CheckSpec, binary: str, manifest: bytes, lockfile: bytes, time
         except subprocess.TimeoutExpired:
             return ExecResult(STATUS_ERROR, [], f"Timeout nach {timeout}s")
     try:
-        findings = PARSERS[spec.name](proc.stdout, manifest, lockfile)
+        findings = enforce_limits(PARSERS[spec.name](proc.stdout, manifest, lockfile))
     except ParseError as exc:
         stderr = (proc.stderr or "").strip()[-1500:]
-        return ExecResult(STATUS_ERROR, [], f"{exc} (exit={proc.returncode}; stderr: {stderr})")
+        return ExecResult(STATUS_ERROR, [], clip(f"{exc} (exit={proc.returncode}; stderr: {stderr})", ERROR_LIMIT))
     return ExecResult(STATUS_OK, findings)

@@ -38,7 +38,7 @@ def run(cfg: Config, kind: str = "audit", clock: Callable[[], datetime] = utcnow
             snapshot = load_json(snapshot_path) or {"kind": kind, "refs": [], "rejected_targets": []}
             snapshot["run"] = {
                 "started_at": iso(started), "finished_at": iso(clock()),
-                "status": "error", "error": f"git: {exc}",
+                "status": "error", "error": checks.clip(f"git: {exc}", checks.ERROR_LIMIT),
             }
             atomic_write_json(snapshot_path, snapshot)
             return snapshot

@@ -116,3 +116,36 @@ def test_execute_provides_manifest_and_lockfile(fake_tools, tmp_path):
     line = fake_tools["log"].read_text().strip()
     assert line.endswith("cwd=package.json,yarn.lock")  # ohne node_modules
     assert "audit --json --groups dependencies devDependencies" in line
+
+
+# ---------------------------------------------------------------- garantierte Obergrenzen
+
+
+def test_overlong_key_field_fails_check_instead_of_truncating():
+    data = json.loads(fixture_text("composer-audit.json"))
+    long_name = "vendor/" + "x" * 220
+    data["advisories"] = {long_name: data["advisories"]["guzzlehttp/psr7"]}
+    with pytest.raises(ParseError, match="package länger als 214"):
+        checks.enforce_limits(checks.parse_composer(json.dumps(data), CJ, CL))
+
+
+def test_overlong_text_fields_are_clipped_or_dropped():
+    f = checks.parse_composer(fixture_text("composer-audit.json"), CJ, CL)[0]
+    f.update(title="t" * 900, url="https://x/" + "u" * 600, affected_range="r" * 300, cve="CVE-" + "9" * 40,
+             aliases=["GHSA-ok", "a" * 101])
+    out = checks.enforce_limits([f])[0]
+    assert len(out["title"]) == 500 and out["title"].endswith("…")
+    assert len(out["affected_range"]) == 190
+    assert out["url"] is None and out["cve"] is None
+    assert out["aliases"] == ["GHSA-ok"]
+
+
+def test_execute_reports_limit_violation_as_error(fake_tools, tmp_path, monkeypatch):
+    data = json.loads(fixture_text("composer-audit.json"))
+    data["advisories"]["guzzlehttp/psr7"][0]["advisoryId"] = "P" * 101
+    out = tmp_path / "long.json"
+    out.write_text(json.dumps(data))
+    monkeypatch.setenv("FAKE_COMPOSER_OUTPUT", str(out))
+    res = checks.execute(spec("composer"), fake_tools["tools"]["composer"], CJ, CL, 30, tmp_path)
+    assert res.status == "error" and "advisory_id länger als 100" in res.error
+    assert len(res.error) <= checks.ERROR_LIMIT
